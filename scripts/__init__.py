@@ -1,2 +1,2 @@
-"""Command-line scripts for Groundline."""
+"""Command-line scripts for RetrievAI."""
 

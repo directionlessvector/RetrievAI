@@ -31,7 +31,7 @@ class BenchmarkResult:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Groundline benchmark.")
+    parser = argparse.ArgumentParser(description="Run RetrievAI benchmark.")
     parser.add_argument("--requests", type=int, default=100)
     parser.add_argument("--concurrency", type=int, default=10)
     parser.add_argument("--output-dir", default="benchmark_reports")
@@ -146,7 +146,7 @@ def write_reports(result: BenchmarkResult, output_dir: Path) -> tuple[Path, Path
 def render_markdown(result: BenchmarkResult) -> str:
     return "\n".join(
         [
-            "# Groundline Benchmark Report",
+            "# RetrievAI Benchmark Report",
             "",
             f"- Requests: {result.request_count}",
             f"- Concurrency: {result.concurrency}",

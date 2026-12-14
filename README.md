@@ -1,6 +1,6 @@
-# Groundline
+# RetrievAI
 
-**Answers that stay on the evidence.** Groundline is a reference implementation of a multi-tenant, agentic RAG backend. It is built around what usually goes missing in RAG demos: tenant isolation, recoverable ingestion, citation-grounded answers, evals, tracing, and rate limiting.
+**Answers that stay on the evidence.** RetrievAI is a reference implementation of a multi-tenant, agentic RAG backend. It is built around what usually goes missing in RAG demos: tenant isolation, recoverable ingestion, citation-grounded answers, evals, tracing, and rate limiting.
 
 > Not a chat UI and not a LangChain/LangGraph wrapper. The orchestration is plain Python so the control flow and failure behavior are easy to read.
 
@@ -56,8 +56,8 @@ flowchart LR
 Requires Python 3.11+, Docker with Compose, Make and Git.
 
 ```bash
-git clone https://github.com/directionlessvector/AskPDF.git groundline
-cd groundline
+git clone https://github.com/directionlessvector/AskPDF.git retrievai
+cd retrievai
 python -m venv .venv && source .venv/bin/activate   # Windows: .\.venv\Scripts\Activate.ps1
 make setup        # install dependencies
 make docker-up    # Postgres, Redis, OpenSearch

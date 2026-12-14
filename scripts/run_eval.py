@@ -13,7 +13,7 @@ from app.retrieval.schemas import IndexedChunk
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Groundline evals.")
+    parser = argparse.ArgumentParser(description="Run RetrievAI evals.")
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--output-dir", default="evals/expected")
     args = parser.parse_args()

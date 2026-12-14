@@ -1,24 +1,24 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: groundline-postgres
+    container_name: retrievai-postgres
     environment:
-      POSTGRES_DB: groundline
-      POSTGRES_USER: groundline
-      POSTGRES_PASSWORD: groundline
+      POSTGRES_DB: retrievai
+      POSTGRES_USER: retrievai
+      POSTGRES_PASSWORD: retrievai
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U groundline -d groundline"]
+      test: ["CMD-SHELL", "pg_isready -U retrievai -d retrievai"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   redis:
     image: redis:7-alpine
-    container_name: groundline-redis
+    container_name: retrievai-redis
     ports:
       - "6379:6379"
     command: ["redis-server", "--appendonly", "yes"]
@@ -32,7 +32,7 @@ services:
 
   opensearch:
     image: opensearchproject/opensearch:2.15.0
-    container_name: groundline-opensearch
+    container_name: retrievai-opensearch
     environment:
       discovery.type: single-node
       plugins.security.disabled: "true"

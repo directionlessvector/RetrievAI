@@ -1,6 +1,6 @@
 # Architecture
 
-Groundline is built around a FastAPI API, tenant-scoped auth, Postgres metadata, Redis Streams ingestion, OpenSearch hybrid retrieval, explicit agent orchestration, OpenTelemetry tracing, and local eval/benchmark tooling.
+RetrievAI is built around a FastAPI API, tenant-scoped auth, Postgres metadata, Redis Streams ingestion, OpenSearch hybrid retrieval, explicit agent orchestration, OpenTelemetry tracing, and local eval/benchmark tooling.
 
 The codebase keeps external systems behind small adapters so unit tests remain deterministic while the deployment path still targets Postgres, Redis, and OpenSearch.
 

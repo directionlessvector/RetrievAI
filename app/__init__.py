@@ -1,2 +1,2 @@
-"""Groundline application package."""
+"""RetrievAI application package."""
 

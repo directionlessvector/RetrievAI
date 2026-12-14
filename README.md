@@ -56,7 +56,7 @@ flowchart LR
 Requires Python 3.11+, Docker with Compose, Make and Git.
 
 ```bash
-git clone https://github.com/directionlessvector/AskPDF.git retrievai
+git clone https://github.com/directionlessvector/RetrievAI.git
 cd retrievai
 python -m venv .venv && source .venv/bin/activate   # Windows: .\.venv\Scripts\Activate.ps1
 make setup        # install dependencies

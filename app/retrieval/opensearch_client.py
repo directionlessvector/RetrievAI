@@ -8,7 +8,7 @@ from app.config import get_settings
 from app.retrieval.hybrid import hit_from_chunk
 from app.retrieval.schemas import IndexedChunk, RetrievalHit
 
-DEFAULT_INDEX_NAME = "agentops-rag-chunks"
+DEFAULT_INDEX_NAME = "groundline-chunks"
 
 
 class OpenSearchIndex:

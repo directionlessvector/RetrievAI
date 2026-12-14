@@ -45,7 +45,7 @@ def instrument_fastapi(app: FastAPI, settings: Settings) -> None:
 
 
 def get_tracer() -> trace.Tracer:
-    return trace.get_tracer("agentops-rag")
+    return trace.get_tracer("groundline")
 
 
 @contextmanager

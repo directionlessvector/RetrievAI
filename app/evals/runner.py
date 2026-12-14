@@ -98,7 +98,7 @@ def write_eval_report(report: EvalReport, output_dir: Path) -> tuple[Path, Path]
 
 def render_markdown_report(report: EvalReport) -> str:
     lines = [
-        "# AgentOps RAG Eval Report",
+        "# Groundline Eval Report",
         "",
         f"- Dataset: `{report.dataset}`",
         f"- Cases: {report.case_count}",

@@ -1,24 +1,24 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: agentops-rag-postgres
+    container_name: groundline-postgres
     environment:
-      POSTGRES_DB: agentops_rag
-      POSTGRES_USER: agentops
-      POSTGRES_PASSWORD: agentops
+      POSTGRES_DB: groundline
+      POSTGRES_USER: groundline
+      POSTGRES_PASSWORD: groundline
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U agentops -d agentops_rag"]
+      test: ["CMD-SHELL", "pg_isready -U groundline -d groundline"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   redis:
     image: redis:7-alpine
-    container_name: agentops-rag-redis
+    container_name: groundline-redis
     ports:
       - "6379:6379"
     command: ["redis-server", "--appendonly", "yes"]
@@ -32,7 +32,7 @@ services:
 
   opensearch:
     image: opensearchproject/opensearch:2.15.0
-    container_name: agentops-rag-opensearch
+    container_name: groundline-opensearch
     environment:
       discovery.type: single-node
       plugins.security.disabled: "true"

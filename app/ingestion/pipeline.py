@@ -8,7 +8,7 @@ from redis import Redis
 from app.config import get_settings
 from app.ingestion.schemas import IngestionJob
 
-INGESTION_STREAM = "agentops:ingestion"
+INGESTION_STREAM = "groundline:ingestion"
 
 
 class IngestionQueue(Protocol):

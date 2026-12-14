@@ -5,13 +5,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    app_name: str = "AgentOps RAG"
+    app_name: str = "Groundline"
     app_version: str = "0.1.0"
     environment: str = "development"
     log_level: str = "INFO"
 
     database_url: str = Field(
-        default="postgresql+psycopg://agentops:agentops@localhost:5432/agentops_rag"
+        default="postgresql+psycopg://groundline:groundline@localhost:5432/groundline"
     )
     redis_url: str = "redis://localhost:6379/0"
     opensearch_url: str = "http://localhost:9200"

@@ -1,5 +1,5 @@
 [project]
-name = "agentops-rag"
+name = "groundline"
 version = "0.1.0"
 description = "Production-style agentic RAG infrastructure with evals, traces, DLQ recovery, tenant isolation, and rate limits."
 readme = "README.md"

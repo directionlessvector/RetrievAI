@@ -12,7 +12,7 @@ from app.ingestion.pipeline import IngestionQueue
 from app.ingestion.schemas import IngestionJob
 from app.telemetry.tracing import traced_span
 
-DLQ_STREAM = "agentops:ingestion:dlq"
+DLQ_STREAM = "groundline:ingestion:dlq"
 
 
 class DLQEntry(BaseModel):

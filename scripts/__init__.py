@@ -1,2 +1,2 @@
-"""Command-line scripts for AgentOps RAG."""
+"""Command-line scripts for Groundline."""
 

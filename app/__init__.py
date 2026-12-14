@@ -1,2 +1,2 @@
-"""AgentOps RAG application package."""
+"""Groundline application package."""
 

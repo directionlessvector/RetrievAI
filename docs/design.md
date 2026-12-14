@@ -1,1 +1,0 @@
-# AskPDF AI Design Document

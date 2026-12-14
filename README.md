@@ -1,118 +1,110 @@
-# AgentOps RAG
+# Groundline
 
-AgentOps RAG is a production-style reference implementation for agentic retrieval systems.
+**Answers that stay on the evidence.** Groundline is a reference implementation of a multi-tenant, agentic RAG backend. It is built around what usually goes missing in RAG demos: tenant isolation, recoverable ingestion, citation-grounded answers, evals, tracing, and rate limiting.
 
-The project focuses on the operational contracts around RAG: tenant isolation, async ingestion, dead-letter queue recovery, citation-grounded answers, evals, traces, rate limits, benchmarks, and documented failure modes.
+> Not a chat UI and not a LangChain/LangGraph wrapper. The orchestration is plain Python so the control flow and failure behavior are easy to read.
 
-## What This Project Demonstrates
+## Highlights
 
-Most retrieval examples focus on the happy path: upload, embed, retrieve, answer. AgentOps RAG models the system behavior around that path:
+| Area | What you get |
+| --- | --- |
+| Tenancy | Tenant ID comes from JWT claims only, and is enforced in routes, retrieval and admin replay |
+| Ingestion | Async pipeline on Redis Streams with a dead-letter queue and replay |
+| Retrieval | Hybrid BM25 + vector search on OpenSearch with score fusion |
+| Agents | Explicit planner → retriever → critic → finalizer stages |
+| Grounding | Every answer carries citations; weak evidence produces a refusal |
+| Evals | JSONL datasets, scored reports (containment, citation precision/recall, refusal accuracy, latency) |
+| Observability | OpenTelemetry spans across API, ingestion, retrieval and agent steps |
+| Protection | Redis Lua sliding-window rate limits, per tenant and endpoint |
+| Ops docs | Written failure cases with detection, reproduction and mitigation |
 
-- JWT-based tenant isolation at API and retrieval boundaries
-- Async document ingestion with Redis Streams and DLQ replay
-- Hybrid BM25/vector retrieval with score fusion
-- Explicit planner, retriever, critic, and finalizer stages
-- Citation-grounded answers and evidence-based refusals
-- JSONL eval harness with generated reports
-- OpenTelemetry spans across API, ingestion, retrieval, and agent workflows
-- Redis Lua sliding-window rate limiting
-- Benchmark reports and documented operational failure cases
+## How it works
 
-## Design Goals
-
-- Make unsupported answers fail visibly instead of returning confident but weakly grounded text.
-- Keep tenant boundaries enforceable in API routes, retrieval, and admin replay flows.
-- Treat ingestion as an async workflow with observable failure and replay semantics.
-- Make evals, traces, and benchmarks part of the development loop.
-- Keep agent orchestration explicit enough that the infrastructure decisions are easy to inspect.
-
-## Non-goals
-
-- This is not a polished chat UI.
-- This is not a framework wrapper around LangChain or LangGraph.
-- This is not a managed production deployment.
-- This does not include a real tenant onboarding flow or hardened secrets management.
-
-## Architecture
-
-### Ingestion path
+### Ingestion
 
 ```mermaid
 flowchart LR
-  Client["Client"] --> API["FastAPI API"]
-  API --> Auth["JWT Auth"]
-  Auth --> Docs["Document Upload"]
-  Docs --> Queue["Redis Ingestion Stream"]
-  Queue --> Worker["Ingestion Worker"]
-  Worker --> Chunker["Chunker"]
-  Chunker --> Search["OpenSearch BM25 + Vector Index"]
-  Worker --> Meta["Postgres Metadata"]
-  Worker --> DLQ["Dead-Letter Queue"]
+  Client --> API["FastAPI"] --> Auth["JWT auth"] --> Upload["Document upload"]
+  Upload --> Stream["Redis stream"] --> Worker["Ingestion worker"]
+  Worker --> Chunker --> Index["OpenSearch (BM25 + vector)"]
+  Worker --> Meta["Postgres metadata"]
+  Worker -. on failure .-> DLQ["Dead-letter queue"]
 ```
 
-### Ask path
+1. The API stores document metadata and enqueues a job.
+2. The worker chunks and indexes the content, then marks the document indexed.
+3. Failures land in the DLQ with stage, retry count, tenant ID and document ID, and can be replayed.
+
+### Ask
 
 ```mermaid
 flowchart LR
-  Client["Client"] --> API["FastAPI API"]
-  API --> Auth["JWT Auth"]
-  Auth --> Tenant["Tenant Isolation"]
-  Tenant --> RateLimit["Redis Rate Limiter"]
-  RateLimit --> Agent["Agent Runtime"]
-  Agent --> Planner["Planner"]
-  Agent --> Retriever["Retriever Tool"]
-  Retriever --> Search["OpenSearch BM25 + Vector Index"]
-  Agent --> Critic["Citation/Coverage Critic"]
-  Agent --> Finalizer["Finalizer"]
-  Agent --> Traces["OpenTelemetry Traces"]
-  Eval["Eval Runner"] --> Agent
-  Bench["Benchmark Script"] --> Agent
+  Client --> API["FastAPI"] --> Auth["JWT auth"] --> Tenant["Tenant filter"]
+  Tenant --> Limit["Rate limiter"] --> Agent["Agent runtime"]
+  Agent --> Planner --> Retriever --> Critic --> Finalizer
+  Retriever --> Index["OpenSearch"]
+  Agent --> Traces["OpenTelemetry"]
 ```
 
-## Prerequisites
-
-- Python 3.11+
-- Docker and Docker Compose
-- Make
-- Git
+1. **Planner** chooses to retrieve, refuse, or ask a clarifying question.
+2. **Retriever** runs tenant-filtered hybrid retrieval.
+3. **Critic** checks citation coverage and evidence support.
+4. **Finalizer** returns a cited answer or a refusal.
 
 ## Quickstart
 
+Requires Python 3.11+, Docker with Compose, Make and Git.
+
 ```bash
-git clone https://github.com/shusingh/agentops-rag.git
-cd agentops-rag
-python -m venv .venv
-source .venv/bin/activate
-make setup
-make docker-up
-make seed
-make test
-make eval
-make benchmark
-make dev
+git clone https://github.com/directionlessvector/AskPDF.git groundline
+cd groundline
+python -m venv .venv && source .venv/bin/activate   # Windows: .\.venv\Scripts\Activate.ps1
+make setup        # install dependencies
+make docker-up    # Postgres, Redis, OpenSearch
+make seed         # load demo documents
+make dev          # start the API on :8000
 ```
 
-On Windows PowerShell, activate the environment with:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Health check:
+Then, in another shell:
 
 ```bash
 curl http://localhost:8000/health
-```
 
-Demo token:
-
-```bash
 curl -X POST http://localhost:8000/auth/demo-token \
   -H "Content-Type: application/json" \
-  -d "{\"tenant_id\":\"demo\",\"subject\":\"demo-user\"}"
+  -d '{"tenant_id":"demo","subject":"demo-user"}'
 ```
 
-Example ask response shape:
+Use the returned token as `Authorization: Bearer <token>` on the other endpoints.
+
+### Make targets
+
+| Command | Purpose |
+| --- | --- |
+| `make setup` | Install dependencies |
+| `make dev` | Run the API with reload |
+| `make test` | Run the test suite |
+| `make lint` / `make format` | Lint / format |
+| `make seed` | Seed demo data |
+| `make eval` | Run the eval harness |
+| `make benchmark` | Run the benchmark |
+| `make docker-up` / `make docker-down` | Start / stop local services |
+
+## API
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/health` | Liveness check |
+| POST | `/auth/demo-token` | Issue a demo JWT |
+| GET | `/auth/whoami` | Show the caller's claims |
+| POST | `/documents` | Upload a document for ingestion |
+| GET | `/documents` | List the tenant's documents |
+| POST | `/ask` | Ask a question |
+| GET | `/admin/dlq` | List dead-lettered jobs |
+| POST | `/admin/dlq/replay` | Replay a dead-lettered job |
+| POST | `/evals/run` | Run evals |
+
+Example `/ask` response:
 
 ```json
 {
@@ -127,158 +119,82 @@ Example ask response shape:
   ],
   "refused": false,
   "trace_id": "66875e46c211c9d53cde72b9675135ba",
-  "retrieval": {
-    "top_k": 5,
-    "bm25_hits": 1,
-    "vector_hits": 1
-  }
+  "retrieval": { "top_k": 5, "bm25_hits": 1, "vector_hits": 1 }
 }
 ```
 
-## API Surface
+## Evals and tracing
 
-```text
-GET  /health
-POST /auth/demo-token
-GET  /auth/whoami
-POST /documents
-GET  /documents
-POST /ask
-GET  /admin/dlq
-POST /admin/dlq/replay
-POST /evals/run
-```
+`make eval` writes `evals/expected/latest_report.{json,md}`. Metrics: answer containment, citation precision and recall, refusal accuracy, unsupported-claim rate, and p50/p95 latency. See [docs/eval-methodology.md](docs/eval-methodology.md).
 
-## Agent Runtime
-
-The runtime is explicit Python orchestration:
-
-1. Planner returns a structured action: retrieve, refuse, or ask a clarifying question.
-2. Retriever runs tenant-filtered hybrid retrieval.
-3. Critic checks citation coverage and evidence support.
-4. Finalizer returns either a citation-grounded answer or a refusal.
-
-The code avoids hiding these steps behind a graph framework so the control flow, state boundaries, and failure behavior stay visible.
-
-## Evaluation and Observability
-
-Run evals with:
+Tracing is console-exported by default:
 
 ```bash
-make eval
-```
-
-Reports are written to:
-
-```text
-evals/expected/latest_report.json
-evals/expected/latest_report.md
-```
-
-Eval metrics include answer containment, citation precision, citation recall, refusal accuracy, unsupported claim rate, p50 latency, and p95 latency.
-
-OpenTelemetry traces HTTP requests, auth validation, document upload, ingestion enqueue, ingestion jobs, chunking, OpenSearch indexing, DLQ writes and replays, retrieval, score fusion, model calls, critic decisions, and finalization.
-
-Local traces are exported to the console by default:
-
-```bash
-TRACING_ENABLED=true
-TRACING_CONSOLE_EXPORTER=true
-make dev
+TRACING_ENABLED=true TRACING_CONSOLE_EXPORTER=true make dev
 ```
 
 Every `/ask` response includes a `trace_id`.
 
-## Tenant Isolation
+## Tenant isolation
 
-Tenant ID comes from JWT claims, not request bodies. Tests cover:
+Tests cover these cases:
 
-- tenant A cannot list tenant B documents
-- tenant A cannot retrieve tenant B chunks
-- tenant A cannot replay tenant B DLQ jobs
-- request-body tenant IDs do not override JWT tenant IDs
+- tenant A cannot list tenant B's documents
+- tenant A cannot retrieve tenant B's chunks
+- tenant A cannot replay tenant B's DLQ jobs
+- a tenant ID in the request body never overrides the JWT
 
-## Ingestion and DLQ
+## Rate limiting
 
-Document ingestion is asynchronous by design:
+`/ask`, `/documents` and `/evals/run` are limited per tenant and endpoint. If Redis is unavailable:
 
-1. API stores document metadata.
-2. API enqueues an ingestion job.
-3. Worker chunks and indexes content.
-4. Worker marks the document indexed.
-5. Failures are written to the DLQ with stage, retry count, tenant ID, and document ID.
-
-This keeps ingestion failures observable and replayable instead of coupling every failure to the upload request.
-
-## Rate Limiting
-
-The rate limiter uses Redis and Lua sliding-window accounting. `/ask`, `/documents`, and `/evals/run` are limited by tenant ID and endpoint.
-
-Redis unavailable behavior:
-
-- `/ask` fails open with `X-RateLimit-Degraded: true`
-- `/documents` fails closed with `503`
-- `/evals/run` fails closed with `503`
+- `/ask` fails open and sets `X-RateLimit-Degraded: true`
+- `/documents` and `/evals/run` fail closed with `503`
 
 ## Benchmarks
 
-Run:
+`make benchmark` writes `benchmark_reports/latest.{json,md}` with throughput, p50/p95 latency, failure rate, refusal count and rate-limit block rate.
 
-```bash
-make benchmark
-```
+## Documentation
 
-Reports are written to:
+- [Architecture](docs/architecture.md)
+- [Deployment](docs/deployment.md)
+- [Eval methodology](docs/eval-methodology.md)
+- [Failure modes](docs/failure-modes.md)
+- [Production notes](docs/production-notes.md)
+- [`failure_cases/`](failure_cases/): bad retrieval, unsupported answer, missing citation, tenant isolation breach, ingestion failure, model timeout, rate limit exceeded
 
-```text
-benchmark_reports/latest.json
-benchmark_reports/latest.md
-```
-
-The benchmark measures throughput, p50 latency, p95 latency, failure rate, refusal count, and rate-limit block rate.
-
-## Failure Cases
-
-The `failure_cases/` directory documents operational failures:
-
-- bad retrieval
-- unsupported answer
-- missing citation
-- tenant isolation breach
-- ingestion failure
-- model timeout
-- rate limit exceeded
-
-Each case explains detection, trace/eval signals, local reproduction, and mitigation.
-
-## Repository Structure
+## Project layout
 
 ```text
 app/
-  agents/        planner, retriever, critic, and finalizer runtime
-  api/           FastAPI routes
-  auth/          JWT helpers and tenant claim handling
-  db/            database setup and migrations
-  evals/         eval scoring and report generation
-  ingestion/     document ingestion and chunking
-  rate_limit/    Redis Lua sliding-window limiter
-  retrieval/     OpenSearch retrieval and score fusion
-  telemetry/     OpenTelemetry setup
-  tenants/       tenant isolation helpers
-  workers/       async ingestion worker
-evals/           JSONL datasets and expected reports
-failure_cases/   documented operational failure scenarios
-scripts/         seed, eval, and benchmark entry points
-tests/           unit and integration tests
+  agents/       planner, retriever, critic, finalizer runtime
+  api/          FastAPI routes
+  auth/         JWT helpers and tenant claims
+  db/           models and sessions
+  evals/        scoring and report generation
+  ingestion/    chunking and ingestion pipeline
+  rate_limit/   Redis Lua sliding-window limiter
+  retrieval/    OpenSearch retrieval and score fusion
+  telemetry/    OpenTelemetry setup
+  tenants/      tenant isolation helpers
+  workers/      ingestion worker and DLQ
+evals/          JSONL datasets and reports
+failure_cases/  operational failure playbooks
+scripts/        seed, eval, benchmark, demo token
+tests/          unit and integration tests
 ```
 
-## Production Hardening Roadmap
+## Non-goals and roadmap
 
-- Replace local Postgres, Redis, and OpenSearch with managed services.
-- Add migration tooling with Alembic.
-- Add a real OpenAI-compatible model provider with timeouts and fallback.
-- Add offline eval gates to CI.
-- Add retrieval drift monitoring.
-- Add worker autoscaling and poison-message thresholds.
-- Export traces to OTLP/Jaeger instead of console.
-- Harden secrets, tenant onboarding, and audit logs.
+Out of scope: a polished UI, a managed production deployment, real tenant onboarding, and hardened secrets management.
+
+Next steps for production:
+
+- managed Postgres, Redis and OpenSearch
+- Alembic migrations
+- a real OpenAI-compatible model provider with timeouts and fallback
+- eval gates in CI and retrieval drift monitoring
+- worker autoscaling and poison-message thresholds
+- OTLP/Jaeger trace export
+- secrets management, tenant onboarding and audit logs
